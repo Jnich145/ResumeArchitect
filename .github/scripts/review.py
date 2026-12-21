@@ -25,7 +25,7 @@ SOURCE = re.compile(
 EXCLUDE = re.compile(
     r"(^|/)(prototype/|\.env|.*(secret|credential|private[-_]?key)|.*lock\.json|"
     r".*\.resume\.json|.*\.min\.js)",
-    re.I,
+    re.IGNORECASE,
 )
 
 
@@ -172,6 +172,12 @@ def local(base, head):
                 "claude",
                 "-p",
                 "--safe-mode",
+                "--model",
+                "sonnet",
+                "--effort",
+                "medium",
+                "--output-format",
+                "json",
                 "--tools",
                 "",
                 "--permission-mode",
@@ -182,16 +188,17 @@ def local(base, head):
                 "--system-prompt",
                 SYSTEM,
             ],
-            input=prompt,
+            input=prompt + "\n",
             text=True,
             cwd=folder,
             capture_output=True,
             timeout=300,
             check=True,
         )
-    if not result.stdout.strip():
-        raise ValueError("Empty review.")
-    print("".join(c for c in result.stdout if c.isprintable() or c == "\n"))
+    response = json.loads(result.stdout)
+    if response.get("is_error") or not response.get("result", "").strip():
+        raise ValueError("Local review did not complete.")
+    print("".join(c for c in response["result"] if c.isprintable() or c == "\n"))
 
 
 if __name__ == "__main__":
@@ -206,6 +213,8 @@ if __name__ == "__main__":
         sys.exit(
             str(error) if type(error) is ValueError else "Invalid review response."
         )
+    except subprocess.TimeoutExpired:
+        sys.exit("Local review timed out. Try a smaller revision range.")
     except (OSError, KeyError, subprocess.SubprocessError):
         sys.exit(
             "Review failed. Check connectivity, authentication and commit references."

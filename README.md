@@ -2,7 +2,7 @@
 
 A focused, local resume workspace by [Justin Nichols](https://github.com/Jnich145) · **[SOFTech Integrations LLC](https://softechintegrations.com/)**. Edit a resume, see its layout, keep a portable copy, and print it with selectable text. The default application needs no account, database, model provider, or API key.
 
-[Watch the 27-second tour](docs/images/workspace-tour.mp4) · [Mobile editor](docs/images/workspace-mobile.png) · [Mobile preview](docs/images/preview-mobile.png) · [Validation](docs/validation.md) · [CI](https://github.com/Jnich145/ResumeArchitect/actions/workflows/checks.yml)
+[Watch the 30-second tour](docs/images/workspace-tour.mp4) · [Mobile editor](docs/images/workspace-mobile.png) · [Mobile preview](docs/images/preview-mobile.png) · [Validation](docs/validation.md) · [CI](https://github.com/Jnich145/ResumeArchitect/actions/workflows/checks.yml)
 
 ![ResumeArchitect with its fictional sample](docs/images/workspace-desktop.png)
 
