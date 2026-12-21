@@ -1,9 +1,9 @@
 import os
+import subprocess
+import unittest
 from contextlib import chdir
 from pathlib import Path
-import subprocess
 from tempfile import TemporaryDirectory
-import unittest
 from unittest.mock import patch
 
 import review
@@ -111,8 +111,16 @@ class ReviewChecks(unittest.TestCase):
         self.assertIn("src/index.ts", hosted.call_args.args[0])
 
     def test_local_patch_from_subdirectory(self):
-        with TemporaryDirectory() as tmp, chdir(tmp):
+        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        env.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull)
+        with (
+            patch.dict(os.environ, env, clear=True),
+            TemporaryDirectory() as tmp,
+            chdir(tmp),
+        ):
             subprocess.run(["git", "init", "-q"], check=True)
+
+            review.git("config", "diff.relative", "true")
 
             def commit():
                 review.git("add", "file.ts")
