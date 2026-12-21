@@ -4,7 +4,7 @@ Using Node 24.21.0, npm 11.19.0 and synthetic data, a clean installation of main
 
 The showcase build passed a clean install, full npm audit with zero reported advisories, Prettier, 17 unit tests, strict TypeScript and Vite build, and 18 Chromium tests. New coverage exercises saved-copy preservation, rejected draft replacement, and keyboard focus at 320 and 390 pixels. The [captioned tour](images/workspace-tour.mp4) uses real browser captures of the fictional sample, two tabs, canceled overwrite, JSON export, reload, and print styles. A separate A4 PDF of the sample had one page and extractable text. The suite also checks a long synthetic document.
 
-Six review-script tests verify the default handoff, revision checks, filtering, failures, and output handling. The local handoff was exercised against the open PR without calling the hosted model. These are local results for the showcase branch. Chromium viewport tests cannot verify physical mobile devices or every print driver.
+Seven review-script tests verify the default handoff, revision checks, filtering, failures, and output handling. The local handoff was exercised against the open PR without calling the hosted model. These are local results for the showcase branch. Chromium viewport tests cannot verify physical mobile devices or every print driver.
 
 ## Earlier checkpoint · 2026-09-26
 

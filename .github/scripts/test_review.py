@@ -1,4 +1,8 @@
 import os
+from contextlib import chdir
+from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
@@ -62,7 +66,8 @@ class ReviewChecks(unittest.TestCase):
             ]
         )
         body, skipped = review.select(files)
-        self.assertEqual(skipped, 8)
+        self.assertEqual(len(skipped), 8)
+        self.assertEqual(skipped["y.ts"], "patch budget")
         self.assertIn("src/good.ts", body)
         self.assertNotIn("credentials", body)
         with self.assertRaises(ValueError):
@@ -104,3 +109,29 @@ class ReviewChecks(unittest.TestCase):
         review.dispatch()
         self.assertNotIn("<img", summary.call_args.args[0])
         self.assertIn("src/index.ts", hosted.call_args.args[0])
+
+    def test_local_patch_from_subdirectory(self):
+        with TemporaryDirectory() as tmp, chdir(tmp):
+            subprocess.run(["git", "init", "-q"], check=True)
+
+            def commit():
+                review.git("add", "file.ts")
+                review.git(
+                    "-c",
+                    "user.name=Test",
+                    "-c",
+                    "user.email=example@example.invalid",
+                    "-c",
+                    "commit.gpgsign=false",
+                    "commit",
+                    "-qm",
+                    "test fixture\n\nChangelog: changed",
+                )
+
+            Path("file.ts").write_text("old")
+            commit()
+            Path("file.ts").write_text("updated")
+            commit()
+            Path("subdir").mkdir()
+            with chdir("subdir"):
+                self.assertIn("+updated", review.local_patch("HEAD~", "HEAD"))

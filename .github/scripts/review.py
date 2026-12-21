@@ -30,25 +30,25 @@ EXCLUDE = re.compile(
 
 
 def select(files):
-    chunks, skipped, size = [], 0, 0
+    chunks, skipped, size = [], {}, 0
     for file in files:
         name, patch = file["filename"], file.get("patch")
         previous = file.get("previous_filename", name)
-        if (
-            not patch
-            or not SOURCE.search(name)
-            or EXCLUDE.search(name)
-            or EXCLUDE.search(previous)
-            or size + len(patch) > LIMIT
-        ):
-            skipped += 1
+        if not SOURCE.search(name) or EXCLUDE.search(name) or EXCLUDE.search(previous):
+            skipped[name] = "file filter"
+            continue
+        if not patch:
+            skipped[name] = "patch unavailable"
+            continue
+        if size + len(patch) > LIMIT:
+            skipped[name] = "patch budget"
             continue
         chunks.append({"path": name, "patch": patch})
         size += len(patch)
     if not chunks:
         raise ValueError("No eligible text changes. Review the files manually.")
     return json.dumps(
-        {"skipped": skipped, "files": chunks}, ensure_ascii=False
+        {"skipped": len(skipped), "files": chunks}, ensure_ascii=False
     ), skipped
 
 
@@ -98,7 +98,7 @@ def hosted(prompt):
         },
         {
             "model": "claude-sonnet-4-6",
-            "max_tokens": 1600,
+            "max_tokens": 3000,
             "system": SYSTEM,
             "messages": [{"role": "user", "content": prompt}],
         },
@@ -131,7 +131,9 @@ def dispatch():
             "Incomplete comparison or changed PR. Review the latest revision."
         )
     prompt, skipped = select(files)
-    summary(f"Skipped files: {skipped} of {count}. GitHub may truncate patches.")
+    summary(f"Skipped files: {len(skipped)} of {count}. GitHub may truncate patches.")
+    if skipped:
+        summary("<pre>" + html.escape(json.dumps(skipped, indent=2)) + "</pre>")
     text = hosted(prompt)
     if revisions(number, head) != (base, count):
         raise ValueError("The PR changed during review. Request a new review.")
@@ -142,7 +144,7 @@ def git(*args):
     return subprocess.check_output(["git", *args])
 
 
-def local(base, head):
+def local_patch(base, head):
     def resolve(ref):
         return (
             git("rev-parse", "--verify", "--end-of-options", ref + "^{commit}")
@@ -152,20 +154,25 @@ def local(base, head):
 
     base, head = resolve(base), resolve(head)
     span = base + "..." + head
-    flags = ("--no-ext-diff", "--no-textconv", "--no-renames")
+    flags = ("--no-relative", "--no-ext-diff", "--no-textconv", "--no-renames")
     names = git("diff", *flags, "--name-only", "-z", span).decode().split("\0")
     files = (
         {
             "filename": name,
-            "patch": git(
-                "--literal-pathspecs", "diff", *flags, span, "--", name
-            ).decode(errors="replace"),
+            "patch": git("diff", *flags, span, "--", ":(top,literal)" + name).decode(
+                errors="replace"
+            ),
         }
         for name in names
         if name
     )
     prompt, skipped = select(files)
-    print(f"Base {base} · Head {head} · Skipped {skipped}", flush=True)
+    print(f"Base {base} · Head {head} · Skipped {json.dumps(skipped)}", flush=True)
+    return prompt
+
+
+def local(base, head):
+    prompt = local_patch(base, head)
     with tempfile.TemporaryDirectory() as folder:
         result = subprocess.run(
             [

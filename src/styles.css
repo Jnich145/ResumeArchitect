@@ -668,6 +668,7 @@ legend {
     display: none !important;
   }
   main {
+    width: auto;
     max-width: none;
     padding: 0;
     margin: 0;
