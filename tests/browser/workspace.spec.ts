@@ -43,12 +43,12 @@ test("edit, explicitly save, reload, export, import, and clear a draft", async (
   });
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: "Make your next chapter count." }),
+    page.getByRole("heading", { name: "ResumeArchitect" }),
   ).toBeVisible();
   if (process.env.CAPTURE_SCREENSHOTS) {
     await page.screenshot({
       path: testInfo.outputPath(`workspace-${testInfo.project.name}.png`),
-      fullPage: true,
+      fullPage: false,
     });
   }
   expect(
@@ -250,4 +250,62 @@ test("print output hides editor controls and produces a multi-page text PDF", as
   ).toBeGreaterThan(1);
   // Chrome embeds a font and character mapping for selectable text, not a screenshot.
   expect(pdf.toString("latin1")).toContain("/ToUnicode");
+});
+
+test("starting blank preserves the saved copy and respects unsaved edits", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const name = page.getByLabel("Full name", { exact: true });
+  await name.fill("Saved Example");
+  await page.getByRole("button", { name: "Save on this browser" }).click();
+  await name.fill("Working draft");
+  const blank = page.getByRole("button", { name: "Start blank" });
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await blank.click();
+  await expect(name).toHaveValue("Working draft");
+  page.once("dialog", (dialog) => dialog.accept());
+  await blank.click();
+  await expect(name).toHaveValue("");
+  await expect(page.getByRole("article").getByText("Your name")).toBeVisible();
+  await expect(page.getByRole("status")).toContainText("Only this tab");
+  expect(
+    JSON.parse(
+      (await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY))!,
+    ).contact.name,
+  ).toBe("Saved Example");
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Load sample" }).click();
+  await expect(name).toHaveValue(sampleDocument().contact.name);
+});
+
+test("narrow screens can jump between the editor, preview and actions", async ({
+  page,
+}, testInfo) => {
+  await page.setViewportSize({
+    width: testInfo.project.name === "mobile" ? 390 : 320,
+    height: 844,
+  });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Workspace sections" });
+  await nav.getByText("Preview").click();
+  await expect(page.locator("#preview")).toBeFocused();
+  await expect(
+    page.getByRole("article").getByText("Alex Morgan"),
+  ).toBeInViewport();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  if (process.env.CAPTURE_SCREENSHOTS && testInfo.project.name === "mobile")
+    await page.screenshot({ path: testInfo.outputPath("preview-mobile.png") });
+  await nav.getByText("Editor").click();
+  await expect(page.locator("#editor")).toBeFocused();
+  await expect(page.getByLabel("Full name", { exact: true })).toBeInViewport();
+  await nav.getByText("Actions").click();
+  await expect(
+    page.getByRole("button", { name: "Save on this browser" }),
+  ).toBeInViewport();
 });

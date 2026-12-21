@@ -96,7 +96,7 @@ export default function App() {
       ) {
         setEdited(true);
         setMessage(
-          "The saved draft changed in another tab. Your current draft is unchanged; saving will ask before replacing that copy.",
+          "The saved draft changed in another tab. Your current draft is unchanged. Saving will ask before replacing that copy.",
         );
       }
     };
@@ -206,6 +206,18 @@ export default function App() {
     }
   };
 
+  const start = (kind: "blank" | "sample") => {
+    if (!replaceAllowed()) return;
+    draftVersion.current += 1;
+    setDocument(kind === "blank" ? blankDocument() : sampleDocument());
+    setEdited(true);
+    setError("");
+    setMessage(
+      (kind === "blank" ? "Blank draft started." : "Fictional sample loaded.") +
+        " Only this tab has changed. Save to replace the stored copy.",
+    );
+  };
+
   const clear = () => {
     if (
       !window.confirm(
@@ -234,45 +246,43 @@ export default function App() {
         Skip to resume editor
       </a>
       <header className="app-header no-print">
-        <a className="brand" href="./" aria-label="ResumeArchitect home">
-          <span className="brand-mark" aria-hidden="true">
-            R<span>\</span>
-          </span>
+        <h1 className="brand">
+          <svg
+            width="31"
+            height="35"
+            aria-hidden="true"
+            viewBox="0 0 32 36"
+            fill="none"
+          >
+            <path d="M3 6H23V32H3Z" stroke="#99d8bf" strokeWidth="2" />
+            <path d="M9 2H23L29 8V26H9Z" fill="#fffdf5" />
+            <path
+              d="M13 10H19 M13 15H25 M13 19H23"
+              stroke="#175247"
+              strokeWidth="2"
+            />
+          </svg>
           ResumeArchitect
+        </h1>
+        <a className="privacy-link" href="#privacy">
+          <svg
+            width="17"
+            height="17"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            aria-hidden="true"
+          >
+            <rect x="4" y="10" width="16" height="12" rx="3" />
+            <path d="M7 10V7a5 5 0 0 1 10 0v3 M12 14v4" />
+          </svg>
+          <span>Local only · </span>Privacy
         </a>
-        <span className="local-badge">
-          <span aria-hidden="true">●</span> Local workspace
-        </span>
       </header>
       <main>
-        <section className="intro no-print">
-          <div>
-            <p className="eyebrow">YOUR EXPERIENCE, CLEARLY TOLD</p>
-            <h1>
-              Make your next <br />
-              <em>chapter count.</em>
-            </h1>
-            <p className="intro-copy">
-              A focused space to shape your resume. Edit the details, see the
-              result, and take your work with you.
-            </p>
-          </div>
-          <aside className="privacy-card">
-            <span className="privacy-symbol" aria-hidden="true">
-              ↳
-            </span>
-            <strong>Your draft stays in your browser.</strong>
-            <p>
-              No account, AI service, or upload. Saving is your choice. The
-              starter profile is entirely fictional.
-            </p>
-            <a href="#privacy">
-              How your data is handled <span aria-hidden="true">↗</span>
-            </a>
-          </aside>
-        </section>
-
         <section
+          id="actions"
           className="workspace-toolbar no-print"
           aria-label="Draft actions"
         >
@@ -280,18 +290,15 @@ export default function App() {
             <button className="primary" onClick={save}>
               Save on this browser
             </button>
-            <button onClick={download}>Download JSON</button>
-            <button onClick={() => fileInput.current?.click()}>
-              Import JSON
+            <button className="print-button" onClick={() => window.print()}>
+              Print / Save PDF <span aria-hidden="true">↗</span>
             </button>
           </div>
           <div className="toolbar-secondary">
-            <button onClick={() => window.print()}>
-              Print / Save PDF <span aria-hidden="true">↗</span>
+            <button onClick={() => fileInput.current?.click()}>
+              Import JSON
             </button>
-            <button className="quiet danger" onClick={clear}>
-              Clear local data
-            </button>
+            <button onClick={download}>Download JSON</button>
           </div>
           <input
             className="visually-hidden"
@@ -317,33 +324,27 @@ export default function App() {
           </p>
         )}
 
+        <nav className="mobile-nav no-print" aria-label="Workspace sections">
+          <a href="#actions">Actions</a>
+          <a href="#editor">Editor</a>
+          <a href="#preview">Preview</a>
+        </nav>
+
         <div className="workspace">
           <section
             className="editor-panel no-print"
             id="editor"
+            tabIndex={-1}
             aria-label="Resume editor"
           >
             <div className="panel-heading">
-              <div>
-                <p className="eyebrow">01 / THE DETAILS</p>
-                <h2>Tell your story</h2>
+              <h2>Resume editor</h2>
+              <div className="draft-options">
+                <button className="quiet" onClick={() => start("sample")}>
+                  Load sample
+                </button>
+                <button onClick={() => start("blank")}>Start blank</button>
               </div>
-              <button
-                className="quiet"
-                onClick={() => {
-                  if (replaceAllowed()) {
-                    draftVersion.current += 1;
-                    setDocument(sampleDocument());
-                    setEdited(true);
-                    setError("");
-                    setMessage(
-                      "Fictional sample loaded. Save here to replace the saved draft.",
-                    );
-                  }
-                }}
-              >
-                Load sample
-              </button>
             </div>
             <div className="form-section">
               <h3>Personal details</h3>
@@ -572,12 +573,14 @@ export default function App() {
               />
             </div>
           </section>
-          <section className="preview-panel" aria-label="Preview and layout">
+          <section
+            className="preview-panel"
+            id="preview"
+            tabIndex={-1}
+            aria-label="Preview and layout"
+          >
             <div className="panel-heading no-print">
-              <div>
-                <p className="eyebrow">02 / THE BIG PICTURE</p>
-                <h2>Your resume, in focus</h2>
-              </div>
+              <h2>Live preview</h2>
               <label className="layout-select">
                 Layout
                 <select
@@ -599,7 +602,7 @@ export default function App() {
             </div>
             <p className="preview-note no-print">
               Print uses selectable text. Choose “Save as PDF” in your browser’s
-              print dialog; review the page breaks and turn off browser headers
+              print dialog. Review the page breaks and turn off browser headers
               and footers.
             </p>
           </section>
@@ -607,8 +610,10 @@ export default function App() {
 
         <section className="privacy-section no-print" id="privacy">
           <div>
-            <p className="eyebrow">A LITTLE CLARITY</p>
-            <h2>You control the copy.</h2>
+            <h2>Privacy &amp; storage</h2>
+            <button className="danger" onClick={clear}>
+              Clear local data
+            </button>
           </div>
           <div>
             <p>
@@ -619,11 +624,12 @@ export default function App() {
               browser cleanup can remove it.
             </p>
             <p>
-              <strong>Clear local data</strong> removes this app’s saved draft
-              and current contents. Downloads, printed PDFs, browser backups,
-              and copies you share remain yours to manage. Import accepts this
-              app’s text-only JSON format, not Word, PDF, or the older
-              prototype’s files.
+              <strong>Start blank</strong> leaves your saved copy intact until
+              you save again. <strong>Clear local data</strong> removes this
+              app’s saved draft and current contents. Downloads, printed PDFs,
+              browser backups, and copies you share remain yours to manage.
+              Import accepts this app’s text-only JSON format, not Word, PDF, or
+              the older prototype’s files.
             </p>
             <p>
               This editor sends no resume data, loads no remote fonts, and uses
