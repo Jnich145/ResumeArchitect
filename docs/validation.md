@@ -1,4 +1,12 @@
-# Validation checkpoint — 2026-09-26
+# Validation · 2026-12-21
+
+Using Node 24.21.0, npm 11.19.0 and synthetic data, a clean installation of main at `7b3ff4e` passed the original 16 unit and 14 browser tests. PR #12 at `3c53af5` built successfully but failed to mount in Chromium with React error 527. The runtime was 19.3.1 and its renderer was 19.3.0. Pairing both at 19.3.1 fixed startup. [CI on the paired fix](https://github.com/Jnich145/ResumeArchitect/actions/runs/50889892675) passed. Grouped updates and a runtime version test now guard that boundary.
+
+The showcase build passed a clean install, full npm audit with zero reported advisories, Prettier, 17 unit tests, strict TypeScript and Vite build, and 18 Chromium tests. New coverage exercises saved-copy preservation, rejected draft replacement, and keyboard focus at 320 and 390 pixels. The [captioned tour](images/workspace-tour.mp4) uses real browser captures of the fictional sample, two tabs, canceled overwrite, JSON export, reload, and print styles. A separate A4 PDF of the sample had one page and extractable text. The suite also checks a long synthetic document.
+
+Seven review-script tests verify the default handoff, revision checks, filtering, failures, and output handling. The local handoff was exercised against the open PR without calling the hosted model. These are local results for the showcase branch. Chromium viewport tests cannot verify physical mobile devices or every print driver.
+
+## Earlier checkpoint · 2026-09-26
 
 The local workspace was installed and exercised in an isolated Ubuntu 24.04 environment using Node 24.21.0, npm 11.19.0, and the committed lockfile. All resume fixtures were synthetic; no account, model call, provider key, database, payment service, or real resume was used.
 
